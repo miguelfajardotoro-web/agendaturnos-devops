@@ -1,0 +1,29 @@
+# Configuración local del editor
+.vscode/
+.idea/
+
+# Variables de entorno
+.env
+.env.*
+
+# Archivos de registro
+*.log
+
+# Archivos temporales
+*.tmp
+*.bak
+
+# Archivos comprimidos
+*.zip
+*.rar
+
+# Archivos del sistema operativo
+Thumbs.db
+.DS_Store
+
+# Documentos del informe académico
+*.docx
+*.pdf
+
+# Evidencias locales
+evidencias/

@@ -1,0 +1,29 @@
+# Control de versiones
+.git
+.github
+.gitignore
+
+# Configuración del editor
+.vscode
+.idea
+
+# Documentación
+README.md
+*.pdf
+*.docx
+
+# Archivos temporales
+*.log
+*.tmp
+
+# Variables de entorno
+.env
+.env.*
+
+# Archivos comprimidos
+*.zip
+*.rar
+
+# Archivos del sistema operativo
+Thumbs.db
+.DS_Store

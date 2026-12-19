@@ -1,0 +1,304 @@
+# ==================================================
+# PROYECTO: AgendaTurnos
+# ASIGNATURA: DevOps
+# ACTIVIDAD: Pipeline CI/CD - Unidad 3
+# ENTORNO: Desarrollo simulado
+# ==================================================
+
+# Nombre del flujo de trabajo en GitHub Actions
+name: CI-CD AgendaTurnos
+
+# ==================================================
+# EVENTOS DE ACTIVACIÓN
+# ==================================================
+
+on:
+  # Ejecutar el pipeline al enviar cambios
+  # a cualquier rama del repositorio
+  push:
+
+  # Ejecutar las validaciones cuando se crea
+  # o actualiza un Pull Request hacia main
+  pull_request:
+    branches:
+      - main
+
+# Permitir únicamente la lectura del repositorio
+permissions:
+  contents: read
+
+# Variables generales del workflow
+env:
+  IMAGE_NAME: agendaturnos:1.0
+  BASE_URL: http://localhost:8080
+
+# ==================================================
+# DEFINICIÓN DE LOS PROCESOS DEL PIPELINE
+# ==================================================
+
+jobs:
+
+  # ==================================================
+  # JOB 1: BUILD - CONSTRUCCIÓN
+  # ==================================================
+
+  build:
+
+    name: Build - Construcción de imagen
+
+    # Entorno de ejecución proporcionado por GitHub
+    runs-on: ubuntu-latest
+
+    steps:
+
+      # Descargar el código fuente del repositorio
+      - name: Obtener código fuente
+        uses: actions/checkout@v6
+
+      # Comprobar la existencia de archivos necesarios
+      - name: Validar archivos del proyecto
+        run: |
+          test -s Dockerfile
+          test -s compose.yaml
+          test -s web/index.html
+          test -s web/verificacion.html
+          test -s web/css/estilos.css
+          test -s web/js/app.js
+
+          echo "Archivos del proyecto validados"
+
+      # Validar la sintaxis de Docker Compose
+      - name: Validar configuración de Docker Compose
+        run: |
+          docker compose config
+
+      # Construir la imagen utilizando Dockerfile
+      - name: Construir imagen Docker
+        run: |
+          docker compose build
+
+      # Verificar que la imagen fue generada
+      - name: Comprobar imagen construida
+        run: |
+          docker image inspect "$IMAGE_NAME"
+          docker image ls agendaturnos
+
+      # Exportar la imagen para reutilizarla
+      # en los siguientes jobs del pipeline
+      - name: Exportar imagen Docker
+        run: |
+          docker save -o agendaturnos.tar "$IMAGE_NAME"
+
+      # Compartir la imagen mediante un artefacto
+      - name: Almacenar imagen como artefacto
+        uses: actions/upload-artifact@v7
+        with:
+          name: imagen-agendaturnos
+          path: agendaturnos.tar
+          retention-days: 1
+
+  # ==================================================
+  # JOB 2: TEST - PRUEBAS AUTOMATIZADAS
+  # ==================================================
+
+  test:
+
+    name: Test - Pruebas automatizadas
+
+    runs-on: ubuntu-latest
+
+    # Solo comenzar si build finaliza correctamente
+    needs: build
+
+    steps:
+
+      # Obtener los archivos del proyecto
+      - name: Obtener código fuente
+        uses: actions/checkout@v6
+
+      # Descargar la imagen construida anteriormente
+      - name: Descargar imagen Docker
+        uses: actions/download-artifact@v8
+        with:
+          name: imagen-agendaturnos
+
+      # Importar la imagen al entorno de pruebas
+      - name: Cargar imagen Docker
+        run: |
+          docker load -i agendaturnos.tar
+
+      # Comprobar los contenidos obligatorios
+      - name: Validar contenido de los archivos HTML
+        run: |
+          grep -Fq "AgendaTurnos" web/index.html
+          grep -Fq "Cardiología" web/index.html
+          grep -Fq "Solicitud de hora médica" web/index.html
+          grep -Fq "SERVICIO OPERATIVO" web/verificacion.html
+
+          echo "Contenido HTML validado correctamente"
+
+      # Ejecutar un contenedor temporal para pruebas
+      - name: Iniciar contenedor de pruebas
+        run: |
+          docker run -d \
+            --name agendaturnos-test \
+            -p 127.0.0.1:8080:80 \
+            "$IMAGE_NAME"
+
+      # Esperar a que Nginx acepte conexiones
+      - name: Esperar disponibilidad del servidor
+        run: |
+          curl -fsS \
+            --retry 10 \
+            --retry-connrefused \
+            --retry-delay 2 \
+            "$BASE_URL/" -o /dev/null
+
+      # Comprobar respuesta HTTP y contenido principal
+      - name: Validar página principal
+        run: |
+          STATUS=$(curl -sS -o inicio.html \
+            -w "%{http_code}" "$BASE_URL/")
+
+          echo "Código HTTP página principal: $STATUS"
+
+          test "$STATUS" = "200"
+
+          grep -Fq "AgendaTurnos" inicio.html
+          grep -Fq "Medicina General" inicio.html
+
+          echo "Página principal validada"
+
+      # Comprobar la ruta de verificación del servicio
+      - name: Validar verificacion.html
+        run: |
+          STATUS=$(curl -sS -o respuesta.html \
+            -w "%{http_code}" \
+            "$BASE_URL/verificacion.html")
+
+          echo "Código HTTP verificación: $STATUS"
+
+          test "$STATUS" = "200"
+
+          grep -F "SERVICIO OPERATIVO" respuesta.html
+
+          echo "Ruta de verificación validada"
+
+      # Comprobar archivos CSS y JavaScript
+      - name: Validar recursos web
+        run: |
+          curl -fsS "$BASE_URL/css/estilos.css" -o estilos.css
+          curl -fsS "$BASE_URL/js/app.js" -o app.js
+
+          test -s estilos.css
+          test -s app.js
+
+          echo "Recursos CSS y JavaScript disponibles"
+
+      # Mostrar registros en caso de fallas
+      - name: Mostrar logs de pruebas
+        if: failure()
+        run: |
+          docker logs agendaturnos-test || true
+
+      # Eliminar el contenedor incluso si fallan las pruebas
+      - name: Limpiar contenedor de pruebas
+        if: always()  
+        run: |
+          docker rm -f agendaturnos-test || true
+
+  # ==================================================
+  # JOB 3: DEPLOY - DESPLIEGUE CONTROLADO
+  # ==================================================
+
+  deploy:
+
+    name: Deploy - Despliegue simulado
+
+    runs-on: ubuntu-latest
+
+    # El despliegue depende de las pruebas
+    needs: test
+
+    # Solo desplegar ante un push a la rama main
+    # y cuando las pruebas hayan sido exitosas
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.test.result == 'success'
+
+    steps:
+
+      # Obtener los archivos de configuración
+      - name: Obtener código fuente
+        uses: actions/checkout@v6
+
+      # Recuperar la misma imagen utilizada en las pruebas
+      - name: Descargar imagen validada
+        uses: actions/download-artifact@v8
+        with:
+          name: imagen-agendaturnos
+
+      # Importar la imagen al entorno de despliegue
+      - name: Cargar imagen validada
+        run: |
+          docker load -i agendaturnos.tar
+
+      # Desplegar mediante Docker Compose
+      # sin reconstruir la imagen previamente validada
+      - name: Desplegar servicio AgendaTurnos
+        run: |
+          docker compose up -d --no-build --pull never --wait --wait-timeout 90
+
+      # Comprobar estado del servicio
+      - name: Verificar estado del contenedor
+        run: |
+          docker compose ps
+
+          ESTADO=$(docker inspect \
+            --format='{{.State.Health.Status}}' \
+            agendaturnos-web)
+
+          echo "Estado del contenedor: $ESTADO"
+
+          test "$ESTADO" = "healthy"
+
+      # Comprobar disponibilidad de la página principal
+      - name: Comprobar página principal
+        run: |
+          STATUS=$(curl -sS -o inicio.html \
+            -w "%{http_code}" "$BASE_URL/")
+
+          echo "HTTP página principal: $STATUS"
+
+          test "$STATUS" = "200"
+
+          grep -Fq "AgendaTurnos" inicio.html
+
+      # Verificar la respuesta HTTP y el contenido esperado
+      - name: Verificar servicio desplegado
+        run: |
+          STATUS=$(curl -sS -o servicio.html \
+            -w "%{http_code}" \
+            "$BASE_URL/verificacion.html")
+
+          echo "HTTP verificacion.html: $STATUS"
+
+          test "$STATUS" = "200"
+
+          grep -F "SERVICIO OPERATIVO" servicio.html
+
+          echo "Despliegue verificado correctamente"
+
+      # Conservar información de diagnóstico
+      # cuando se produce un error
+      - name: Revisar logs ante errores
+        if: failure()
+        run: |
+          docker compose ps -a
+          docker compose logs
+
+      # Finalizar el despliegue simulado
+      # aunque alguna comprobación haya fallado
+      - name: Finalizar y limpiar el entorno
+        if: always()
+        run: |
+          docker compose down --remove-orphans
+          docker compose ps -a

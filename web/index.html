@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>AgendaTurnos | Centro Médico</title>
+
+    <link rel="stylesheet" href="css/estilos.css">
+    <script src="js/app.js" defer></script>
+</head>
+
+<body>
+
+    <!-- Encabezado principal -->
+    <header>
+        <div class="contenedor navegacion">
+
+            <div class="logo">
+                <span class="cruz">✚</span>
+                AgendaTurnos
+            </div>
+
+            <nav>
+                <a href="#inicio">Inicio</a>
+                <a href="#especialidades">Especialidades</a>
+                <a href="#reserva">Solicitar hora</a>
+                <a href="verificacion.html">Estado del servicio</a>
+            </nav>
+
+        </div>
+    </header>
+
+    <main>
+
+        <!-- Presentación del portal -->
+        <section class="hero" id="inicio">
+
+            <div class="contenedor">
+
+                <span class="etiqueta">
+                    Red de atención ambulatoria
+                </span>
+
+                <h1>Tu salud, nuestra prioridad</h1>
+
+                <p>
+                    Consulta nuestras especialidades médicas
+                    y revisa los horarios disponibles de atención.
+                </p>
+
+                <a href="#reserva" class="boton">
+                    Solicitar hora médica
+                </a>
+
+            </div>
+
+        </section>
+
+        <!-- Estado del servicio -->
+        <section class="contenedor">
+
+            <div class="estado">
+
+                <div>
+                    <strong>Estado general del servicio</strong>
+
+                    <p id="estadoServicio" role="status">
+                        Verificando disponibilidad...
+                    </p>
+                </div>
+
+                <a href="verificacion.html">
+                    Verificar servicio
+                </a>
+
+            </div>
+
+        </section>
+
+        <!-- Especialidades médicas -->
+        <section class="contenedor seccion"
+                 id="especialidades">
+
+            <h2>Nuestras especialidades</h2>
+
+            <p class="subtitulo">
+                Selecciona una especialidad para consultar
+                los horarios disponibles.
+            </p>
+
+            <div class="tarjetas">
+
+                <article class="tarjeta">
+                    <div class="icono">🩺</div>
+                    <h3>Medicina General</h3>
+                    <p>Atención integral y controles preventivos.</p>
+                    <strong>09:00 - 11:30 - 15:00</strong>
+                    <button type="button"
+                            onclick="seleccionar('Medicina General')">
+                        Ver horarios
+                    </button>
+                </article>
+
+                <article class="tarjeta">
+                    <div class="icono">❤️</div>
+                    <h3>Cardiología</h3>
+                    <p>Evaluación y control cardiovascular.</p>
+                    <strong>10:00 - 12:00 - 16:00</strong>
+                    <button type="button"
+                            onclick="seleccionar('Cardiología')">
+                        Ver horarios
+                    </button>
+                </article>
+
+                <article class="tarjeta">
+                    <div class="icono">👶</div>
+                    <h3>Pediatría</h3>
+                    <p>Atención médica infantil.</p>
+                    <strong>09:30 - 13:00 - 17:00</strong>
+                    <button type="button"
+                            onclick="seleccionar('Pediatría')">
+                        Ver horarios
+                    </button>
+                </article>
+
+                <article class="tarjeta">
+                    <div class="icono">🦴</div>
+                    <h3>Traumatología</h3>
+                    <p>Evaluación de lesiones musculares y óseas.</p>
+                    <strong>08:30 - 11:00 - 14:30</strong>
+                    <button type="button"
+                            onclick="seleccionar('Traumatología')">
+                        Ver horarios
+                    </button>
+                </article>
+
+                <article class="tarjeta">
+                    <div class="icono">👁️</div>
+                    <h3>Oftalmología</h3>
+                    <p>Evaluación y cuidado de la salud visual.</p>
+                    <strong>10:30 - 12:30 - 16:30</strong>
+                    <button type="button"
+                            onclick="seleccionar('Oftalmología')">
+                        Ver horarios
+                    </button>
+                </article>
+
+                <article class="tarjeta">
+                    <div class="icono">🥗</div>
+                    <h3>Nutrición</h3>
+                    <p>Orientación y evaluación nutricional.</p>
+                    <strong>09:00 - 14:00 - 17:30</strong>
+                    <button type="button"
+                            onclick="seleccionar('Nutrición')">
+                        Ver horarios
+                    </button>
+                </article>
+
+            </div>
+
+        </section>
+
+        <!-- Formulario demostrativo -->
+        <section class="fondo" id="reserva">
+
+            <div class="contenedor seccion">
+
+                <h2>Solicitud de hora médica</h2>
+
+                <p class="subtitulo">
+                    Formulario de demostración.
+                    Utiliza exclusivamente datos ficticios.
+                </p>
+
+                <form id="formulario">
+
+                    <div class="campos">
+
+                        <div>
+                            <label for="nombre">
+                                Nombre completo
+                            </label>
+
+                            <input type="text"
+                                   id="nombre"
+                                   placeholder="Paciente de prueba"
+                                   required>
+                        </div>
+
+                        <div>
+                            <label for="correo">
+                                Correo electrónico
+                            </label>
+
+                            <input type="email"
+                                   id="correo"
+                                   placeholder="prueba@example.com"
+                                   required>
+                        </div>
+
+                        <div>
+                            <label for="especialidad">
+                                Especialidad médica
+                            </label>
+
+                            <select id="especialidad" required>
+                                <option value="">
+                                    Seleccione una especialidad
+                                </option>
+                                <option>Medicina General</option>
+                                <option>Cardiología</option>
+                                <option>Pediatría</option>
+                                <option>Traumatología</option>
+                                <option>Oftalmología</option>
+                                <option>Nutrición</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="fecha">
+                                Fecha de atención
+                            </label>
+
+                            <input type="date"
+                                   id="fecha"
+                                   required>
+                        </div>
+
+                        <div>
+                            <label for="horario">
+                                Horarios disponibles
+                            </label>
+
+                            <select id="horario" required>
+                                <option value="">
+                                    Seleccione una especialidad
+                                </option>
+                            </select>
+                        </div>
+
+                    </div>
+
+                    <button class="boton" type="submit">
+                        Simular solicitud de hora
+                    </button>
+
+                    <p id="mensaje" role="status"></p>
+
+                </form>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <footer>
+
+        <p>AgendaTurnos | Portal de atención médica</p>
+
+        <p>
+            Entorno de desarrollo simulado | DevOps |
+            Versión 1.0
+        </p>
+
+        <p>Proyecto académico IACC - 2026</p>
+
+    </footer>
+
+</body>
+</html>
