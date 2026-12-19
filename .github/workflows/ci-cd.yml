@@ -146,13 +146,52 @@ jobs:
             "$IMAGE_NAME"
 
       # Esperar a que Nginx acepte conexiones
+      # Verificar la disponibilidad de Nginx
+      # mediante reintentos controlados
       - name: Esperar disponibilidad del servidor
+        shell: bash
         run: |
-          curl -fsS \
-            --retry 10 \
-            --retry-connrefused \
-            --retry-delay 2 \
-            "$BASE_URL/" -o /dev/null
+          echo "Iniciando verificación de Nginx"
+
+          # Realizar hasta 15 intentos
+          for intento in {1..15}; do
+
+            echo "Intento $intento de 15"
+
+            # Consultar el servicio mediante IPv4
+            # y controlar interrupciones temporales
+            if codigo=$(curl -4 -sS \
+              --connect-timeout 3 \
+              --max-time 5 \
+              -o /dev/null \
+              -w "%{http_code}" \
+              "$BASE_URL/"); then
+
+              echo "Respuesta HTTP: $codigo"
+
+              if [ "$codigo" = "200" ]; then
+                echo "Servidor Nginx disponible"
+                exit 0
+              fi
+
+            else
+              echo "Servicio todavía no disponible"
+            fi
+
+            # Esperar antes del siguiente intento
+            if [ "$intento" -lt 15 ]; then
+              sleep 2
+            fi
+
+          done
+
+          # Fallar si el servidor no responde correctamente
+          echo "ERROR: Nginx no se encuentra disponible"
+
+          docker ps -a
+          docker logs agendaturnos-test || true
+
+          exit 1
 
       # Comprobar respuesta HTTP y contenido principal
       - name: Validar página principal
